@@ -1,0 +1,40 @@
+{% extends 'grocery/base.html' %}
+
+{% block title %}Clear Shopping List - Home Grocery Inventory Manager{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1 class="mb-0">
+            <i class="bi bi-exclamation-triangle-fill"></i> Clear Completed Items
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 offset-lg-3">
+        <div class="card border-danger">
+            <div class="card-body">
+                <h5 class="mb-3">Clear all purchased items?</h5>
+                
+                <div class="alert alert-info" role="alert">
+                    <i class="bi bi-info-circle"></i> This will remove {{ count }} purchased item{{ count|pluralize }} from your shopping list.
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash"></i> Clear All
+                        </button>
+                        <a href="{% url 'shopping_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

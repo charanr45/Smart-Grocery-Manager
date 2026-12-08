@@ -1,0 +1,38 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}My Shop Orders{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Orders Sent to My Shop</h2>
+        <a href="{% url 'shop_owner_dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    {% if order_requests %}
+    {% for request in order_requests %}
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between">
+                <h5>{{ request.order_group.group_name }}</h5>
+                <span class="badge bg-primary">{{ request.status }}</span>
+            </div>
+            <div class="text-muted small mb-3">Distance: {{ request.distance_km }} km</div>
+            {% for item in request.items.all %}
+            <div class="border rounded p-2 mb-2">
+                <div><strong>{{ item.product_name }}</strong></div>
+                <div>Required: {{ item.requested_quantity }} {{ item.unit }}</div>
+                <div>Available: {{ item.available_quantity }} {{ item.unit }}</div>
+                <div>Fulfilled: {{ item.fulfilled_quantity }} {{ item.unit }}</div>
+                <div>Remaining: {{ item.remaining_quantity }} {{ item.unit }}</div>
+                <div>Price: ₹{{ item.unit_price }}/{{ item.unit }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="alert alert-info">No orders sent to this shop yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

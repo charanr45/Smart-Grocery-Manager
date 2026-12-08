@@ -1,0 +1,54 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Shop Owner Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Shop Owner Dashboard</h2>
+        <div>
+            <a href="{% url 'shop_inventory' %}" class="btn btn-primary">My Shop Inventory</a>
+            <a href="{% url 'shop_marketplace_orders' %}" class="btn btn-outline-primary">Incoming Orders</a>
+            <a href="{% url 'shop_profile_edit' %}" class="btn btn-outline-secondary">Shop Profile</a>
+        </div>
+    </div>
+
+    {% if shop %}
+    <div class="card mb-4">
+        <div class="card-body">
+            <h4>{{ shop.name }}</h4>
+            <div class="text-muted">{{ shop.address }}{% if shop.city %}, {{ shop.city }}{% endif %}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted">My Shop Items</div><h2>{{ shop_items|length }}</h2><a href="{% url 'shop_inventory' %}">Manage items</a></div></div></div>
+        <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted">Pending Local Orders</div><h2>{{ pending_orders }}</h2></div></div></div>
+        <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted">Processing Orders</div><h2>{{ processing_orders }}</h2></div></div></div>
+        <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted">Completed Orders</div><h2>{{ completed_orders }}</h2></div></div></div>
+    </div>
+    <div class="card">
+        <div class="card-header d-flex justify-content-between"><span>Recent Local Orders</span><a href="{% url 'shop_marketplace_orders' %}">View all</a></div>
+        <div class="card-body">
+            {% for order in recent_orders %}
+            <div class="border rounded p-3 mb-2"><strong>Order #{{ order.pk }}</strong> from {{ order.customer.username }} <span class="badge bg-secondary">{{ order.get_status_display }}</span><div class="small text-muted">Total: ₹{{ order.total }} · {{ order.created_at|date:"d M Y H:i" }}</div></div>
+            {% empty %}<p class="text-muted mb-0">No local orders yet.</p>{% endfor %}
+        </div>
+    </div>
+    {% if order_requests %}
+    <div class="card mt-4">
+        <div class="card-header">Legacy Order Notifications</div>
+        <div class="card-body">
+            {% for request in order_requests %}
+            <div class="border rounded p-3 mb-2">
+                <strong>{{ request.order.group_name }}</strong>
+                <div class="small text-muted">{{ request.customer.username }} · {{ request.status|title }}</div>
+                <div class="small">{{ request.message|truncatechars:180 }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

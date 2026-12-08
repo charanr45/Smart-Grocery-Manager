@@ -1,0 +1,152 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Add Grocery Item - Grocery Manager{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4"><i class="bi bi-plus-circle"></i> Add New Grocery Item</h1>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label for="{{ form.name.id_for_label }}" class="form-label">Item Name *</label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ form.name.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.stock_step.id_for_label }}" class="form-label">Stock Adjustment Step</label>
+                            {{ form.stock_step }}
+                            {% if form.stock_step.errors %}<div class="text-danger small mt-1">{{ form.stock_step.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.quantity.id_for_label }}" class="form-label">Quantity *</label>
+                                {{ form.quantity }}
+                                {% if form.quantity.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.quantity.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.unit.id_for_label }}" class="form-label">Unit *</label>
+                                {{ form.unit }}
+                                {% if form.unit.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.unit.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.minimum_stock.id_for_label }}" class="form-label">Minimum Stock *</label>
+                            {{ form.minimum_stock }}
+                            <small class="form-text text-muted d-block mt-1">Alert when stock falls below this level</small>
+                            {% if form.minimum_stock.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ form.minimum_stock.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.maximum_stock.id_for_label }}" class="form-label">Ideal / Maximum Stock</label>
+                            {{ form.maximum_stock }}
+                            <small class="form-text text-muted">Used to calculate medium and full stock status.</small>
+                            {% if form.maximum_stock.errors %}<div class="text-danger small mt-1">{{ form.maximum_stock.errors.0 }}</div>{% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.current_price.id_for_label }}" class="form-label">Price per Unit (₹) *</label>
+                                {{ form.current_price }}
+                                {% if form.current_price.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.current_price.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div id="expiry-field" class="col-md-6 mb-3">
+                                <label for="{{ form.expiry_date.id_for_label }}" class="form-label">Expiry Date</label>
+                                {{ form.expiry_date }}
+                                {% if form.expiry_date.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {{ form.expiry_date.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Add Item
+                            </button>
+                            <a href="{% url 'inventory' %}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="bi bi-info-circle"></i> Guidelines</h6>
+                    <ul class="small text-muted ps-3">
+                        <li>Enter accurate item name for easy tracking</li>
+                        <li>Set minimum stock to get low stock alerts</li>
+                        <li>Current price will be updated with purchases</li>
+                        <li>Expiry date is optional but recommended</li>
+                        <li>Unit helps in inventory tracking</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3 bg-info bg-opacity-10">
+                <div class="card-body">
+                    <h6 class="card-title text-info"><i class="bi bi-star"></i> Supported Units</h6>
+                    <p class="small mb-0">
+                        kg, g, L, ml, Pcs, Box, Bottle, Pack
+                    </p>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="bi bi-bookmark"></i> Quick Example</h6>
+                    <p class="small text-muted mb-2">
+                        <strong>Tomatoes</strong> • Qty: 5kg • Unit: kg • Min: 1kg • Price: ₹30/kg
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    form .form-control, form .form-select {
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        padding: 10px 12px;
+    }
+
+    form .form-control:focus, form .form-select:focus {
+        border-color: #27ae60;
+        box-shadow: 0 0 0 0.2rem rgba(39, 174, 96, 0.25);
+    }
+</style>
+{% endblock %}

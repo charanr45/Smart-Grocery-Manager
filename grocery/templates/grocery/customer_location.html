@@ -1,0 +1,37 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Customer Location{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card mx-auto" style="max-width: 700px;">
+        <div class="card-body">
+            <h2 class="mb-3">Customer Location</h2>
+            <p class="text-muted">Location is required to find nearby grocery shops within 5 km.</p>
+            <button type="button" class="btn btn-outline-primary mb-3" id="locate">Use My Current Location</button>
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-12">
+                        <label class="form-label">Address</label>
+                        <input type="text" name="address" class="form-control" value="{{ profile.address }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Latitude</label>
+                        <input type="number" step="any" name="latitude" class="form-control" value="{{ profile.latitude }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Longitude</label>
+                        <input type="number" step="any" name="longitude" class="form-control" value="{{ profile.longitude }}" required>
+                    </div>
+                </div>
+                <div class="mt-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Save Location</button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>document.getElementById('locate').onclick=function(){if(!navigator.geolocation){return alert('Geolocation is unavailable.');}navigator.geolocation.getCurrentPosition(function(p){document.querySelector('[name=latitude]').value=p.coords.latitude.toFixed(6);document.querySelector('[name=longitude]').value=p.coords.longitude.toFixed(6);},function(){alert('Location permission was unavailable. Enter coordinates manually.');});};</script>
+{% endblock %}

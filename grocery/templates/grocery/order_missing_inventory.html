@@ -1,0 +1,45 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Add Inventory Item - Grocery Manager{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card mx-auto" style="max-width: 700px;">
+        <div class="card-body">
+            <h2 class="mb-3"><i class="bi bi-box-seam"></i> Add Missing Inventory Item</h2>
+            <p class="text-muted">{{ order_item.item_name }} is not currently in Inventory. Please provide the stock values below.</p>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Item Name</label>
+                        <input type="text" class="form-control" name="name" value="{{ order_item.item_name }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Current Quantity</label>
+                        <input type="number" class="form-control" name="quantity" step="0.01" min="0" value="{{ order_item.quantity }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Unit</label>
+                        <input type="text" class="form-control" name="unit" value="{{ order_item.unit }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Minimum Stock</label>
+                        <input type="number" class="form-control" name="minimum_stock" step="0.01" min="0" value="0" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Maximum Stock</label>
+                        <input type="number" class="form-control" name="maximum_stock" step="0.01" min="0" value="">
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Add to Inventory</button>
+                    <a href="{% url 'order' %}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Send Order to Nearby Shops{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Nearby Grocery Shops</h2>
+        <a href="{% url 'order_detail' order_group.pk %}" class="btn btn-outline-secondary">Back to Order</a>
+    </div>
+
+    {% if shop_results %}
+        {% for result in shop_results %}
+        <div class="card mb-4 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h4 class="mb-1">{{ result.shop.name }}</h4>
+                        <div class="text-muted">Distance: {{ result.distance }} km</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold">Total: ₹{{ result.total_cost }}</div>
+                        <div class="text-muted small">{{ result.availability_label }}</div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Required</th>
+                                <th>Available</th>
+                                <th>Price</th>
+                                <th>Fulfilled</th>
+                                <th>Remaining</th>
+                                <th>Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in result.items %}
+                            <tr>
+                                <td>{{ item.product_name }}</td>
+                                <td>{{ item.required }} {{ item.unit }}</td>
+                                <td>{{ item.available }} {{ item.unit }}</td>
+                                <td>₹{{ item.price }}/{{ item.unit }}</td>
+                                <td>{{ item.fulfilled }} {{ item.unit }}</td>
+                                <td>{{ item.remaining }} {{ item.unit }}</td>
+                                <td>₹{{ item.total }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-end mt-3">
+                    <a href="{% url 'order_confirm_shop' order_group.pk result.shop.pk %}" class="btn btn-success">Select Shop</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="alert alert-warning">No nearby grocery shops found within 5 km.</div>
+        <a href="{% url 'order_detail' order_group.pk %}" class="btn btn-secondary">Cancel</a>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,283 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}{{ recipe.name }} - Recipe Details{% endblock %}
+
+{% block extra_css %}
+<style>
+    .recipe-hero { border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08); }
+    .recipe-hero img { width: 100%; height: 320px; object-fit: cover; }
+    .status-pill { display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 999px; padding: 0.5rem 0.8rem; font-weight: 600; }
+    .status-available { background: #d9f7e8; color: #1f8f49; }
+    .status-partial { background: #fff2d9; color: #a35b00; }
+    .status-missing { background: #fde4e1; color: #cf3d2f; }
+    .status-conversion { background: #e8f0fe; color: #2c5ece; }
+    .servings-box { display: inline-flex; align-items: center; border: 1px solid #d8dee9; border-radius: 999px; overflow: hidden; }
+    .servings-box button { border: none; background: #f3f6f9; width: 42px; height: 42px; }
+    .servings-box .value { min-width: 70px; text-align: center; font-weight: 700; }
+    .ingredient-table tbody tr td { vertical-align: middle; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <a href="{% url 'recipes' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i> Back to recipes
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="recipe-hero">
+                {% if recipe.image %}
+                <img src="{{ recipe.image }}" alt="{{ recipe.name }}">
+                {% else %}
+                <div class="d-flex align-items-center justify-content-center bg-light" style="height: 320px; color: #6b7280; font-weight: 600;">No Image</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <h1 class="mb-3">{{ recipe.name }}</h1>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <span class="badge bg-light text-dark border">{{ recipe.region }}</span>
+                {% if recipe.is_vegetarian %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Vegetarian</span>
+                {% else %}
+                <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Non-Vegetarian</span>
+                {% endif %}
+            </div>
+            <p class="text-muted mb-3">{{ recipe.description|default:"Fresh home-cooked recipe." }}</p>
+
+            <div class="d-flex flex-wrap gap-3 mb-4">
+                <div class="badge bg-light text-dark border px-3 py-2">
+                    <i class="bi bi-clock"></i> Prep {{ recipe.preparation_time }} min
+                </div>
+                <div class="badge bg-light text-dark border px-3 py-2">
+                    <i class="bi bi-fire"></i> Cook {{ recipe.cooking_time }} min
+                </div>
+                <div class="badge bg-light text-dark border px-3 py-2">
+                    <i class="bi bi-people"></i> Servings: <span id="servingLabel">{{ servings }}</span>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <h6 class="mb-2">Number of servings</h6>
+                        <div class="servings-box" data-default-servings="{{ recipe.default_servings }}">
+                            <button type="button" id="decreaseServings" aria-label="Decrease servings">-</button>
+                            <div class="value" id="servingValue">{{ servings }}</div>
+                            <button type="button" id="increaseServings" aria-label="Increase servings">+</button>
+                        </div>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-outline-primary" id="refreshRecipeStatus">
+                            <i class="bi bi-arrow-repeat"></i> Refresh status
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                {% csrf_token %}
+                <button type="button" class="btn btn-success" id="addMissingButton">
+                    <i class="bi bi-cart-plus"></i> Add Missing Ingredients to Shopping List
+                </button>
+                <button type="button" class="btn btn-warning" id="cookDishButton">
+                    <i class="bi bi-check2-circle"></i> I Cooked This Dish
+                </button>
+            </div>
+
+            {% if status_message %}
+            <div class="alert alert-info">{{ status_message }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-body">
+            <h4 class="mb-3">Cooking Instructions</h4>
+            {% if recipe.instructions %}
+            <div class="mb-4">
+                {% for step in recipe.instructions.splitlines %}
+                    {% if step.strip %}
+                    <div class="mb-2"><strong>{{ forloop.counter }}.</strong> {{ step }}</div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">Instructions for this recipe are not available yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-body">
+            <h4 class="mb-3">Ingredients & Inventory Status</h4>
+            <div class="table-responsive">
+                <table class="table ingredient-table">
+                    <thead>
+                        <tr>
+                            <th>Ingredient</th>
+                            <th>Required</th>
+                            <th>Available</th>
+                            <th>Missing</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ingredientTableBody">
+                        {% for row in ingredients %}
+                        <tr data-name="{{ row.ingredient_name|lower }}">
+                            <td>
+                                <strong>{{ row.ingredient_name }}</strong>
+                                {% if row.inventory_name %}<br><small class="text-muted">Inventory match: {{ row.inventory_name }}</small>{% endif %}
+                            </td>
+                            <td>{{ row.required_quantity }} {{ row.required_unit }}</td>
+                            <td>{{ row.available_quantity }} {{ row.available_unit|default:'-' }}</td>
+                            <td>
+                                {% if row.missing_quantity is not None %}
+                                    {{ row.missing_quantity }} {{ row.missing_unit|default:row.required_unit }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row.status == 'available' %}
+                                <span class="status-pill status-available">🟢 Available</span>
+                                {% elif row.status == 'partially_available' %}
+                                <span class="status-pill status-partial">🟠 Partially Available</span>
+                                {% elif row.status == 'missing' %}
+                                <span class="status-pill status-missing">🔴 Missing</span>
+                                {% elif row.status == 'conversion_required' %}
+                                <span class="status-pill status-conversion">⚠️ Unit conversion required</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const recipeId = {{ recipe.id }};
+    const recipeStatusUrl = "{% url 'recipe_status_json' recipe.id %}";
+    const recipeActionUrl = "{% url 'recipe_action_json' recipe.id %}";
+    const baseServings = Number(document.querySelector('.servings-box').dataset.defaultServings || 2);
+    let servingCount = {{ servings }};
+
+    const updateServingUI = () => {
+        document.getElementById('servingValue').textContent = servingCount;
+        document.getElementById('servingLabel').textContent = servingCount;
+    };
+
+    document.getElementById('increaseServings').addEventListener('click', () => {
+        servingCount += 2;
+        updateServingUI();
+        refreshRecipeStatus();
+    });
+
+    document.getElementById('decreaseServings').addEventListener('click', () => {
+        if (servingCount > 2) {
+            servingCount -= 2;
+            updateServingUI();
+            refreshRecipeStatus();
+        }
+    });
+
+    function csrfToken() {
+        return document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
+    }
+
+    function refreshRecipeStatus() {
+        fetch(`${recipeStatusUrl}?servings=${servingCount}`, {
+            method: 'GET',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                alert(data.error || 'Unable to refresh recipe status.');
+                return;
+            }
+
+            const tbody = document.getElementById('ingredientTableBody');
+            tbody.innerHTML = '';
+
+            data.ingredients.forEach(row => {
+                const tr = document.createElement('tr');
+                const missingText = row.missing_quantity !== null ? `${row.missing_quantity} ${row.missing_unit || row.required_unit}` : '-';
+                let statusHtml = '';
+                if (row.status === 'available') statusHtml = '<span class="status-pill status-available">🟢 Available</span>';
+                else if (row.status === 'partially_available') statusHtml = '<span class="status-pill status-partial">🟠 Partially Available</span>';
+                else if (row.status === 'missing') statusHtml = '<span class="status-pill status-missing">🔴 Missing</span>';
+                else if (row.status === 'conversion_required') statusHtml = '<span class="status-pill status-conversion">⚠️ Unit conversion required</span>';
+
+                tr.innerHTML = `
+                    <td><strong>${row.ingredient_name}</strong>${row.inventory_name ? '<br><small class="text-muted">Inventory match: ' + row.inventory_name + '</small>' : ''}</td>
+                    <td>${row.required_quantity} ${row.required_unit}</td>
+                    <td>${row.available_quantity} ${row.available_unit || '-'}</td>
+                    <td>${missingText}</td>
+                    <td>${statusHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        })
+        .catch(() => alert('Unable to refresh recipe status.'));
+    }
+
+    document.getElementById('addMissingButton').addEventListener('click', () => {
+        fetch(recipeActionUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({ action: 'add_missing', servings: servingCount })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                alert(data.error || 'Unable to add missing ingredients.');
+                return;
+            }
+            alert(data.message || 'Shopping list updated.');
+            refreshRecipeStatus();
+        })
+        .catch(() => alert('Unable to add missing ingredients.'));
+    });
+
+    document.getElementById('cookDishButton').addEventListener('click', () => {
+        fetch(recipeActionUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({ action: 'cook', servings: servingCount })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                alert(data.error || 'Unable to update inventory after cooking.');
+                return;
+            }
+            alert(data.message || 'Inventory updated successfully.');
+            refreshRecipeStatus();
+        })
+        .catch(() => alert('Unable to update inventory after cooking.'));
+    });
+
+    document.getElementById('refreshRecipeStatus').addEventListener('click', refreshRecipeStatus);
+    updateServingUI();
+</script>
+{% endblock %}

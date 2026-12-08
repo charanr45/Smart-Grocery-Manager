@@ -1,0 +1,43 @@
+{% extends 'grocery/base.html' %}
+
+{% block title %}Delete Shopping Item - Home Grocery Inventory Manager{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1 class="mb-0">
+            <i class="bi bi-exclamation-triangle-fill"></i> Remove from Shopping List
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 offset-lg-3">
+        <div class="card border-danger">
+            <div class="card-body">
+                <h5 class="mb-3">Remove this item from shopping list?</h5>
+                
+                <div class="card bg-light mb-4">
+                    <div class="card-body">
+                        <p class="mb-2"><strong>Item:</strong> {{ item.item_name }}</p>
+                        <p class="mb-0"><strong>Quantity:</strong> {{ item.quantity }} {{ item.unit }}</p>
+                    </div>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash"></i> Remove
+                        </button>
+                        <a href="{% url 'shopping_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

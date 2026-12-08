@@ -1,0 +1,131 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Shopping List - Grocery Manager{% endblock %}
+
+{% block extra_css %}
+<style>
+    .items-scroll {
+        max-height: 365px;
+        overflow-y: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-8">
+            <h1><i class="bi bi-cart-check"></i> Shopping List</h1>
+            <div class="mt-2">
+                <span class="badge bg-primary me-2">
+                    <i class="bi bi-hourglass-split"></i> Pending: {{ pending_count }}
+                </span>
+            </div>
+        </div>
+        <div class="col-md-4 text-end d-flex justify-content-end gap-2 flex-wrap">
+            <a href="{% url 'nearby_shops' %}" class="btn btn-warning">
+                <i class="bi bi-shop"></i> Send Order
+            </a>
+            <form method="post" action="{% url 'create_order_group' %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-bag-plus"></i> Add Items as Group
+                </button>
+            </form>
+            <a href="{% url 'add_shopping_item' %}" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Add Item
+            </a>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-6">
+                    <input type="text" name="search" class="form-control" placeholder="Search shopping list..." value="{{ search_query }}">
+                </div>
+                <div class="col-md-4">
+                    <select name="status" class="form-select">
+                        <option value="">All Items</option>
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="purchased" {% if status_filter == 'purchased' %}selected{% endif %}>Purchased</option>
+                        <option value="in_stock" {% if status_filter == 'in_stock' %}selected{% endif %}>In Stock</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Shopping List Items -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="mb-3">Items to Buy</h5>
+            {% if items_to_buy %}
+            <div class="table-responsive items-scroll">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Quantity</th>
+                            <th>Status</th>
+                            <th>Added On</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items_to_buy %}
+                        <tr {% if item.status == 'purchased' %}class="table-light"{% endif %}>
+                            <td>
+                                <strong>{{ item.item_name }}</strong>
+                            </td>
+                            <td>{{ item.quantity }} {{ item.unit }}</td>
+                            <td><span class="badge bg-warning text-dark">Need to Buy</span></td>
+                            <td>{{ item.created_at|date:"M d, Y" }}</td>
+                            <td>
+                                <form method="post" action="{% url 'update_shopping_status' item.id %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="purchase">
+                                    <button type="submit" class="btn btn-sm btn-success" title="Mark as purchased">
+                                        <i class="bi bi-check-circle"></i>
+                                    </button>
+                                </form>
+                                {% if not item.grocery_item %}
+                                <form method="post" action="{% url 'add_shopping_item_to_inventory' item.id %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Add to inventory">
+                                        <i class="bi bi-box-seam"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                <form method="post" action="{% url 'delete_shopping_item' item.id %}" style="display: inline;" onsubmit="if (!confirm('Are you sure you want to remove {{ item.item_name|escapejs }} from your shopping list?')) return false; this.querySelector('button[type=submit]').disabled = true; return true;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-danger" title="Remove {{ item.item_name }}">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                                <a href="{% url 'edit_shopping_item' item.id %}" class="btn btn-sm btn-outline-secondary" title="Edit {{ item.item_name }}">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox text-muted" style="font-size: 48px;"></i>
+                <p class="text-muted mt-3">Nothing needs to be purchased. <a href="{% url 'add_shopping_item' %}">Add items</a></p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

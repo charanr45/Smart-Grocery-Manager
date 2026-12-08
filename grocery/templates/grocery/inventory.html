@@ -1,0 +1,283 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Inventory - Grocery Manager{% endblock %}
+
+{% block extra_css %}
+<style>
+    .items-scroll {
+        max-height: 365px;
+        overflow-y: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-8">
+            <h1><i class="bi bi-box-seam"></i> Inventory Management</h1>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'add_grocery' %}" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Add New Item
+            </a>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4 align-items-center">
+        <strong class="me-2">Stock status:</strong>
+        <a href="{% url 'inventory' %}" class="btn btn-sm {% if not status_filter %}btn-dark{% else %}btn-outline-dark{% endif %}">All ({{ stock_counts.all }})</a>
+        <a href="{% url 'inventory' %}?status=low" class="btn btn-sm {% if status_filter == 'low' %}btn-danger{% else %}btn-outline-danger{% endif %}"><span class="stock-dot stock-low"></span> Low ({{ stock_counts.low }})</a>
+        <a href="{% url 'inventory' %}?status=medium" class="btn btn-sm {% if status_filter == 'medium' %}btn-warning{% else %}btn-outline-warning{% endif %}"><span class="stock-dot stock-medium"></span> Medium ({{ stock_counts.medium }})</a>
+        <a href="{% url 'inventory' %}?status=full" class="btn btn-sm {% if status_filter == 'full' %}btn-success{% else %}btn-outline-success{% endif %}"><span class="stock-dot stock-full"></span> Full ({{ stock_counts.full }})</a>
+    </div>
+
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item"><a class="nav-link active" href="#stock-items">Stock</a></li>
+        <li class="nav-item"><a class="nav-link" href="#expiring-items"><i class="bi bi-calendar-event"></i> Expiring Soon ({{ expiring_soon_items.count }})</a></li>
+    </ul>
+
+    <div id="expiring-items" class="card mb-4 border-left-warning">
+        <div class="card-body">
+            <h5 class="card-title text-warning"><i class="bi bi-calendar-event"></i> Expiring in the Next 7 Days</h5>
+            {% if expiring_soon_items %}
+            <div class="table-responsive items-scroll">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light"><tr><th>Item</th><th>Quantity</th><th>Expiry Date</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% for item in expiring_soon_items %}
+                        <tr><td><strong>{{ item.name }}</strong></td><td>{{ item.quantity }} {{ item.unit }}</td><td>{{ item.expiry_date|date:"M d, Y" }}</td><td><a href="{% url 'edit_grocery' item.id %}" class="btn btn-sm btn-primary" title="Edit"><i class="bi bi-pencil"></i></a></td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}<p class="text-muted mb-0">No non-produce items expire within the next 7 days.</p>{% endif %}
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" name="search" class="form-control" placeholder="Search by name..." value="{{ search_query }}">
+                </div>
+                <div class="col-md-3">
+                    <select name="sort" class="form-select">
+                        <option value="-updated_at" {% if sort_by == '-updated_at' %}selected{% endif %}>Recently Updated</option>
+                        <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name (A-Z)</option>
+                        <option value="-name" {% if sort_by == '-name' %}selected{% endif %}>Name (Z-A)</option>
+                        <option value="quantity" {% if sort_by == 'quantity' %}selected{% endif %}>Quantity (Low to High)</option>
+                        <option value="-quantity" {% if sort_by == '-quantity' %}selected{% endif %}>Quantity (High to Low)</option>
+                        <option value="current_price" {% if sort_by == 'current_price' %}selected{% endif %}>Price (Low to High)</option>
+                        <option value="-current_price" {% if sort_by == '-current_price' %}selected{% endif %}>Price (High to Low)</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Low Stock Items -->
+    <div id="stock-items" class="card mb-4 border-left-danger">
+        <div class="card-body">
+            <h5 class="card-title text-danger"><i class="bi bi-exclamation-triangle"></i> Low Stock Items</h5>
+            {% if low_stock_items %}
+            <div class="table-responsive items-scroll">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Current Stock</th>
+                            <th>Minimum Stock</th>
+                            <th>Unit Price</th>
+                            <th>Total Value</th>
+                            <th>Expiry Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in low_stock_items %}
+                        <tr>
+                            <td><strong>{{ item.name }}</strong></td>
+                            <td>
+                                <form method="post" action="{% url 'adjust_inventory_stock' item.id %}" class="stock-adjust-form d-inline-flex align-items-center gap-1" data-item-id="{{ item.id }}">
+                                    {% csrf_token %}
+                                    <button type="submit" name="direction" value="decrease" class="btn btn-sm btn-outline-danger stock-adjust" data-direction="decrease" {% if item.quantity <= 0 %}disabled{% endif %}>-</button>
+                                    <span class="current-stock">{{ item.quantity }}</span> {{ item.unit }}
+                                    <button type="submit" name="direction" value="increase" class="btn btn-sm btn-outline-success stock-adjust" data-direction="increase">+</button>
+                                </form>
+                            </td>
+                            <td>{{ item.minimum_stock }}</td>
+                            <td>₹{{ item.current_price|floatformat:2 }}</td>
+                            <td class="total-value">₹{{ item.get_total_value|floatformat:2 }}</td>
+                            <td>
+                                {% if item.expiry_date and item.expiry_date < today %}
+                                    <span class="badge bg-danger">Expired</span><br>{{ item.expiry_date|date:"M d, Y" }}
+                                {% elif item.expiry_date %}
+                                    {{ item.expiry_date|date:"M d, Y" }}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="stock-dot stock-{{ item.get_stock_status }}" title="{{ item.get_stock_status_label }} Stock" aria-label="{{ item.get_stock_status_label }} Stock"></span><span class="visually-hidden">{{ item.get_stock_status_label }} Stock</span></td>
+                            <td>
+                                <a href="{% url 'edit_grocery' item.id %}" class="btn btn-sm btn-primary" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{% url 'delete_grocery' item.id %}" class="btn btn-sm btn-danger" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-success low-stock-add" title="Add quantity to shopping list" data-bs-toggle="modal" data-bs-target="#lowStockModal" data-action="{% url 'add_low_stock_to_list' item.id %}" data-product-name="{{ item.product.name|default:item.name }}" data-current-stock="{{ item.quantity }}" data-unit="{{ item.product.canonical_unit|default:item.unit }}">
+                                    <i class="bi bi-cart-plus"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-3 text-muted">
+                <small>{{ low_stock_items.count }} item(s) need attention</small>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-check-circle text-success" style="font-size: 48px;"></i>
+                <p class="text-muted mt-3">No low stock items.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="lowStockModal" tabindex="-1" aria-labelledby="lowStockModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post" id="lowStockForm">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="lowStockModalLabel">Add to Shopping List</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-1"><strong>Product:</strong> <span id="lowStockProduct"></span></p>
+                        <p class="mb-3"><strong>Current stock:</strong> <span id="lowStockCurrent"></span> <span id="lowStockUnit"></span></p>
+                        <label for="requiredQuantity" class="form-label">Quantity required</label>
+                        <input type="number" class="form-control" id="requiredQuantity" name="required_quantity" min="0.01" step="0.01" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success">Add to Shopping List</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('.low-stock-add').forEach(function (button) {
+            button.addEventListener('click', function () {
+                document.getElementById('lowStockForm').action = button.dataset.action;
+                document.getElementById('lowStockProduct').textContent = button.dataset.productName;
+                document.getElementById('lowStockCurrent').textContent = button.dataset.currentStock;
+                document.getElementById('lowStockUnit').textContent = button.dataset.unit;
+                document.getElementById('requiredQuantity').value = '';
+            });
+        });
+    </script>
+
+    <!-- Healthy Stock Items -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title"><i class="bi bi-box-seam"></i> In Stock</h5>
+            {% if healthy_stock_items %}
+            <div class="inventory-card-grid">
+                {% for item in healthy_stock_items %}
+                <article class="inventory-card" data-item-id="{{ item.id }}">
+                    <div class="inventory-card-header">
+                        <h6 class="inventory-card-title">{{ item.name }}</h6>
+                    </div>
+                    <div class="inventory-card-body">
+                        <div><span class="inventory-label">Quantity</span><span class="inventory-quantity">{{ item.quantity }}</span></div>
+                        <div><span class="inventory-label">Unit</span>{{ item.unit }}</div>
+                        <div class="inventory-status"><span class="stock-dot stock-{{ item.get_stock_status }}" title="{{ item.get_stock_status_label }} Stock" aria-label="{{ item.get_stock_status_label }} Stock"></span>{{ item.get_stock_status_label }} Stock</div>
+                        <form method="post" action="{% url 'adjust_inventory_stock' item.id %}" class="stock-adjust-form stock-adjust-controls" data-item-id="{{ item.id }}">
+                            {% csrf_token %}
+                            <button type="submit" name="direction" value="decrease" class="btn btn-sm btn-outline-danger stock-adjust" data-direction="decrease" {% if item.quantity <= 0 %}disabled{% endif %}>-</button>
+                            <span class="current-stock">{{ item.quantity }}</span>
+                            <button type="submit" name="direction" value="increase" class="btn btn-sm btn-outline-success stock-adjust" data-direction="increase">+</button>
+                        </form>
+                        <div class="inventory-card-actions">
+                            <a href="{% url 'edit_grocery' item.id %}" class="btn btn-sm btn-primary" title="Edit"><i class="bi bi-pencil"></i> Edit</a>
+                            <a href="{% url 'delete_grocery' item.id %}" class="btn btn-sm btn-danger" title="Delete"><i class="bi bi-trash"></i> Delete</a>
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            <div class="mt-3 text-muted"><small>{{ healthy_stock_items.count }} item(s) adequately stocked</small></div>
+            {% else %}
+            <div class="text-center py-5"><i class="bi bi-inbox text-muted" style="font-size: 48px;"></i><p class="text-muted mt-3">No adequately stocked items yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<style>
+    .stock-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: middle; border: 1px solid rgba(0,0,0,.2); }
+    .stock-low { background: #e74c3c; }
+    .stock-medium { background: #f39c12; }
+    .stock-full { background: #27ae60; }
+    .inventory-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    .inventory-card { border: 1px solid #dee2e6; border-radius: .5rem; overflow: hidden; background: #fff; min-width: 0; }
+    .inventory-card-header { padding: .9rem 1rem; border-bottom: 1px solid #dee2e6; background: #f8f9fa; }
+    .inventory-card-title { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+    .inventory-card-body { display: grid; gap: .7rem; padding: 1rem; }
+    .inventory-label { display: inline-block; min-width: 5.5rem; color: #6c757d; }
+    .inventory-status { display: flex; align-items: center; gap: .4rem; }
+    .stock-adjust-controls { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; }
+    .inventory-card-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+</style>
+<script>
+    document.querySelectorAll('.stock-adjust-form').forEach(form => {
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = event.submitter;
+            const body = new URLSearchParams(new FormData(form));
+            body.set('direction', button.dataset.direction);
+            button.disabled = true;
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {'X-Requested-With': 'XMLHttpRequest'},
+                    body
+                });
+                const data = await response.json();
+                if (!data.success) throw new Error(data.message);
+                const container = form.closest('tr, .inventory-card');
+                const isInLowStockSection = Boolean(container.closest('#stock-items'));
+                if ((data.stock_status === 'low') !== isInLowStockSection) {
+                    window.location.hash = 'stock-items';
+                    window.location.reload();
+                    return;
+                }
+                container.querySelectorAll('.current-stock, .inventory-quantity').forEach(element => {
+                    element.textContent = data.current_stock;
+                });
+                const totalValue = container.querySelector('.total-value');
+                if (totalValue) totalValue.textContent = '₹' + Number(data.total_value).toFixed(2);
+                const dot = container.querySelector('.stock-dot');
+                dot.className = 'stock-dot stock-' + data.stock_status;
+                dot.title = data.stock_status.charAt(0).toUpperCase() + data.stock_status.slice(1) + ' Stock';
+                container.querySelector('[data-direction="decrease"]').disabled = Number(data.current_stock) <= 0;
+            } catch (error) {
+                alert(error.message || 'Unable to update stock.');
+                button.disabled = false;
+            }
+        });
+    });
+</script>
+{% endblock %}

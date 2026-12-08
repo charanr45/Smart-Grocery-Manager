@@ -1,0 +1,54 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Delete Grocery Item - Grocery Manager{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle-fill"></i> Delete Confirmation</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning mb-4">
+                        <i class="bi bi-exclamation-circle"></i> You are about to delete this item. This action cannot be undone!
+                    </div>
+
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6 class="card-title mb-3">Item Details:</h6>
+                            <p class="mb-2">
+                                <strong>Name:</strong> {{ item.name }}
+                            </p>
+                            <p class="mb-2">
+                                <strong>Current Stock:</strong> {{ item.quantity }} {{ item.unit }}
+                            </p>
+                            <p class="mb-2">
+                                <strong>Price per Unit:</strong> ₹{{ item.current_price|floatformat:2 }}
+                            </p>
+                            <p class="mb-0">
+                                <strong>Total Value:</strong> ₹{{ item.get_total_value|floatformat:2 }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="text-muted mb-4">
+                        <i class="bi bi-info-circle"></i> All purchase records and shopping list items associated with this product will remain in the system for historical reference, but this product will be removed from your inventory.
+                    </p>
+
+                    <form method="post" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger flex-grow-1">
+                            <i class="bi bi-trash"></i> Yes, Delete Item
+                        </button>
+                        <a href="{% url 'inventory' %}" class="btn btn-secondary flex-grow-1">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

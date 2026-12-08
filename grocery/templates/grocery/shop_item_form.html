@@ -1,0 +1,1 @@
+{% extends 'grocery/base.html' %}{% block title %}Shop Item{% endblock %}{% block content %}<div class="container py-4"><h2>Shop Item</h2><form method="post" class="col-md-7">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Save item</button></form></div>{% endblock %}

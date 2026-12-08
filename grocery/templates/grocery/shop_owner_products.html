@@ -1,0 +1,38 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}My Products{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>My Products</h2>
+        <a href="{% url 'shop_owner_dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+    {% if products %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Available Quantity</th>
+                <th>Unit</th>
+                <th>Price</th>
+                <th>Availability</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td>{{ product.product_name }}</td>
+                <td>{{ product.available_quantity }}</td>
+                <td>{{ product.unit }}</td>
+                <td>₹{{ product.price }}</td>
+                <td>{% if product.is_available %}Available{% else %}Unavailable{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="alert alert-info">No products added for this shop yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

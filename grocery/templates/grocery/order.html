@@ -1,0 +1,143 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Order - Grocery Manager{% endblock %}
+
+{% block extra_css %}
+<style>
+    .order-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1rem;
+    }
+    .order-card {
+        border: 1px solid #e3e6ef;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+        padding: 1rem;
+    }
+    .order-card h5 {
+        font-size: 1.08rem;
+        margin-bottom: 0.75rem;
+    }
+    .order-item-list {
+        list-style: none;
+        padding-left: 0;
+        margin: 0 0 1rem;
+    }
+    .order-item-list li {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.92rem;
+        padding: 0.2rem 0;
+        border-bottom: 1px dashed #eef1f7;
+    }
+    .order-item-list li:last-child {
+        border-bottom: none;
+    }
+    .status-pill {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 0.35rem 0.7rem;
+        margin-bottom: 0.75rem;
+    }
+    .status-open {
+        background: #fff4d6;
+        color: #9a6500;
+    }
+    .status-bought {
+        background: #dff6e8;
+        color: #0f7a45;
+    }
+    .order-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1><i class="bi bi-bag-check"></i> Orders</h1>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Local Shop Orders</h2>
+        <a href="{% url 'nearby_shops' %}" class="btn btn-warning">Send Order</a>
+    </div>
+    {% if marketplace_orders %}
+        <div class="order-grid mb-5">
+            {% for marketplace_order in marketplace_orders %}
+            <div class="order-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5>Order #{{ marketplace_order.pk }}</h5>
+                    <span class="status-pill status-bought">{{ marketplace_order.get_status_display }}</span>
+                </div>
+                <div class="text-muted mb-2">{{ marketplace_order.shop.name }} | {{ marketplace_order.created_at|date:"d M Y" }}</div>
+                <ul class="order-item-list">
+                    {% for item in marketplace_order.items.all %}
+                    <li><span>{{ item.product_name }}</span><span>{{ item.quantity }} {{ item.unit }}</span></li>
+                    {% endfor %}
+                </ul>
+                <div class="order-actions">
+                    <span class="align-self-center">Total: ₹{{ marketplace_order.total }}</span>
+                    <a href="{% url 'marketplace_order_detail' marketplace_order.pk %}" class="btn btn-sm btn-outline-primary">View Order</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted mb-5">No local shop orders yet.</p>
+    {% endif %}
+
+    {% if order_groups %}
+        <div class="order-grid">
+            {% for group in order_groups %}
+            <div class="order-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5>{{ group.group_name }}</h5>
+                    {% if group.status == 'open' %}
+                        <span class="status-pill status-open">Open</span>
+                    {% else %}
+                        <span class="status-pill status-bought">Bought</span>
+                    {% endif %}
+                </div>
+
+                <ul class="order-item-list">
+                    {% for item in group.items.all %}
+                    <li>
+                        <span>{{ item.item_name }}</span>
+                        <span>{{ item.quantity }} {{ item.unit }}</span>
+                    </li>
+                    {% empty %}
+                    <li><span class="text-muted">No items in this group.</span></li>
+                    {% endfor %}
+                </ul>
+
+                <div class="order-actions">
+                    <a href="{% url 'order_detail' group.pk %}" class="btn btn-sm btn-outline-primary">Open</a>
+                    <form method="post" action="{% url 'order_bought' group.pk %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-success" {% if group.status == 'bought' %}disabled{% endif %}>Bought</button>
+                    </form>
+                    <a href="{% url 'order_update' group.pk %}" class="btn btn-sm btn-outline-secondary">Update</a>
+                    <a href="{% url 'order_delete' group.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-bag text-muted" style="font-size: 48px;"></i>
+            <p class="text-muted mt-3">No order groups yet. Create one from the shopping list.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

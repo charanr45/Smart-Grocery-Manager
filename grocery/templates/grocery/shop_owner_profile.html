@@ -1,0 +1,21 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Shop Profile{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="card mx-auto" style="max-width: 700px;">
+        <div class="card-body">
+            <h2 class="mb-3">Shop Profile</h2>
+            {% if shop %}
+            <div class="mb-3"><strong>Shop Name:</strong> {{ shop.name }}</div>
+            <div class="mb-3"><strong>Address:</strong> {{ shop.address }}{% if shop.city %}, {{ shop.city }}{% endif %}</div>
+            <div class="mb-3"><strong>Phone:</strong> {{ shop.phone_number }}</div>
+            <div class="mb-3"><strong>Location:</strong> {{ shop.latitude }}, {{ shop.longitude }}</div>
+            {% endif %}
+            <a href="{% url 'shop_profile_edit' %}" class="btn btn-primary">Edit Shop Profile</a>
+            <a href="{% url 'shop_owner_dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

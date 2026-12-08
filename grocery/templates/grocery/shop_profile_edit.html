@@ -1,0 +1,26 @@
+{% extends "grocery/base.html" %}
+{% block title %}Edit Shop Profile{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <div class="card mx-auto" style="max-width: 760px;">
+        <div class="card-body">
+            <h2 class="mb-3">Shop Profile and Location</h2>
+            <button type="button" class="btn btn-outline-primary mb-3" id="locate">Use My Current Location</button>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="btn btn-success">Save Shop Profile</button>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+document.getElementById('locate').onclick = function () {
+    if (!navigator.geolocation) { alert('Geolocation is unavailable.'); return; }
+    navigator.geolocation.getCurrentPosition(function (position) {
+        document.querySelector('[name=latitude]').value = position.coords.latitude.toFixed(6);
+        document.querySelector('[name=longitude]').value = position.coords.longitude.toFixed(6);
+    }, function () { alert('Location permission was unavailable. Enter coordinates manually.'); });
+};
+</script>
+{% endblock %}

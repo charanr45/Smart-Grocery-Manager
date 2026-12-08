@@ -1,0 +1,96 @@
+{% extends 'grocery/base.html' %}
+
+{% block title %}Price History - Home Grocery Inventory Manager{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1 class="mb-0">
+            <i class="bi bi-clock-history"></i> Price History
+        </h1>
+        <p class="text-muted">Track price changes for your grocery items</p>
+    </div>
+</div>
+
+{% if item_price_history %}
+    {% for item_data in item_price_history %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h5 class="mb-0">
+                        <i class="bi bi-box"></i> {{ item_data.item.name }}
+                    </h5>
+                    <small class="text-muted">Current Price: ₹{{ item_data.item.current_price }}</small>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span class="badge bg-info">{{ item_data.item.unit }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Previous Price</th>
+                        <th>Current Price</th>
+                        <th>Change</th>
+                        <th>Quantity</th>
+                        <th>Store</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for price_change in item_data.price_changes %}
+                    <tr>
+                        <td>
+                            <strong>{{ price_change.purchase.purchase_date|date:"d-M-Y" }}</strong>
+                        </td>
+                        <td>
+                            ₹{{ price_change.previous_price }}
+                        </td>
+                        <td>
+                            <strong>₹{{ price_change.purchase.price }}</strong>
+                        </td>
+                        <td>
+                            {% if price_change.status == 'increased' %}
+                                <span style="color: #e74c3c;">
+                                    <i class="bi bi-arrow-up"></i> +₹{{ price_change.price_diff }}
+                                </span>
+                            {% elif price_change.status == 'decreased' %}
+                                <span style="color: #27ae60;">
+                                    <i class="bi bi-arrow-down"></i> -₹{{ price_change.price_diff }}
+                                </span>
+                            {% else %}
+                                <span style="color: #95a5a6;">
+                                    No change
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ price_change.purchase.quantity }} {{ item_data.item.unit }}
+                        </td>
+                        <td>
+                            {% if price_change.purchase.store_name %}
+                                {{ price_change.purchase.store_name }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="card">
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <p>No price history available. Start recording purchases to see price trends.</p>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}

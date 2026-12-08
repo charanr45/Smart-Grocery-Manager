@@ -1,0 +1,91 @@
+{% extends 'grocery/base.html' %}
+
+{% block title %}Add Shopping Item - Home Grocery Inventory Manager{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1 class="mb-0">
+            <i class="bi bi-plus-circle-fill"></i> Add to Shopping List
+        </h1>
+        <p class="text-muted">Add an item to your shopping list</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-form-check"></i> Item Details
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.grocery_item.id_for_label }}" class="form-label">Select from Inventory (Optional)</label>
+                        {{ form.grocery_item }}
+                        <small class="text-muted">Select an existing item or enter a new item name below</small>
+                        {% if form.grocery_item.errors %}
+                            <div class="text-danger small mt-1">
+                                {% for error in form.grocery_item.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.item_name.id_for_label }}" class="form-label">Item Name *</label>
+                        {{ form.item_name }}
+                        <small class="text-muted">If you selected an item above, this will be auto-filled</small>
+                        {% if form.item_name.errors %}
+                            <div class="text-danger small mt-1">
+                                {% for error in form.item_name.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.quantity_input.label_tag }}
+                        {{ form.quantity_input }}
+                        <small class="text-muted">Enter number + unit, for example: 500 g, 2 kg, 1 litre, 5 packets</small>
+                        {% if form.quantity_input.errors %}
+                            <div class="text-danger small mt-1">{% for error in form.quantity_input.errors %}{{ error }}{% endfor %}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Add to List
+                        </button>
+                        <a href="{% url 'shopping_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle-fill"></i> Tips
+            </div>
+            <div class="card-body">
+                <h6>Adding Items:</h6>
+                <ul class="list-unstyled">
+                    <li><i class="bi bi-check"></i> Select from your inventory or enter custom items</li>
+                    <li><i class="bi bi-check"></i> Set the quantity you need</li>
+                    <li><i class="bi bi-check"></i> Duplicates are prevented automatically</li>
+                </ul>
+
+                <hr>
+
+                <h6>Quick Add:</h6>
+                <p class="text-muted small">You can also add low-stock items directly from the dashboard!</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

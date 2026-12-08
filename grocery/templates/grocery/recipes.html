@@ -1,0 +1,129 @@
+{% extends "grocery/base.html" %}
+
+{% block title %}Dish / Recipe Assistant{% endblock %}
+
+{% block extra_css %}
+<style>
+    .recipe-card { border: 1px solid #e5e7eb; border-radius: 16px; overflow: hidden; background: #fff; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .recipe-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08); }
+    .recipe-card img { height: 220px; object-fit: cover; width: 100%; }
+    .recipe-card .card-body { padding: 1rem; }
+    .recipe-search-box { max-width: 500px; }
+    .recipe-controls select { min-width: 180px; }
+    .status-badge { display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 999px; padding: 0.35rem 0.7rem; font-size: 0.78rem; font-weight: 600; }
+    .badge-available { background: #d9f7e8; color: #1f8f49; }
+    .badge-partial { background: #fff2d9; color: #a35b00; }
+    .badge-missing { background: #fde4e1; color: #cf3d2f; }
+    .badge-conversion { background: #e8f0fe; color: #2c5ece; }
+    .ingredient-table tbody tr td { vertical-align: middle; }
+    .serving-control button { width: 42px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8">
+            <h1><i class="bi bi-basket2-fill"></i> Dish / Recipe Assistant</h1>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-house-door"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-6">
+                    <input type="text" id="recipeSearch" class="form-control recipe-search-box" placeholder="Search for a dish by name..." value="{{ search_query|default:'' }}">
+                </div>
+                <div class="col-lg-6">
+                    <div class="row g-2 recipe-controls">
+                        <div class="col-sm-6">
+                            <label class="visually-hidden" for="recipeSort">Sort recipes</label>
+                            <select id="recipeSort" class="form-select">
+                                <option value="name">Name: A-Z</option>
+                                <option value="name-desc">Name: Z-A</option>
+                                <option value="time">Quickest first</option>
+                                <option value="servings">Servings: low to high</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4" id="recipeGrid">
+        {% for recipe in recipes %}
+        <div class="col-md-6 col-xl-4 recipe-item" data-name="{{ recipe.name|lower }}" data-time="{{ recipe.preparation_time|add:recipe.cooking_time }}" data-servings="{{ recipe.default_servings }}">
+            <div class="recipe-card h-100">
+                {% if recipe.image %}
+                <img src="{{ recipe.image }}" alt="{{ recipe.name }}">
+                {% else %}
+                <div class="d-flex align-items-center justify-content-center bg-light" style="height: 220px; color: #6b7280; font-weight: 600;">No Image</div>
+                {% endif %}
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+                        <h5 class="mb-0">{{ recipe.name }}</h5>
+                    </div>
+                    <div class="mb-2 d-flex flex-wrap gap-2">
+                        <span class="badge bg-light text-dark border">{{ recipe.region }}</span>
+                        {% if recipe.is_vegetarian %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">Vegetarian</span>
+                        {% else %}
+                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Non-Vegetarian</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-muted small mb-3">{{ recipe.description|default:"A home-style recipe for your kitchen." }}</p>
+                    <div class="d-flex justify-content-between text-muted small mb-3">
+                        <span><i class="bi bi-clock"></i> {{ recipe.preparation_time }} min</span>
+                        <span><i class="bi bi-people"></i> Serves {{ recipe.default_servings }}</span>
+                    </div>
+                    <a href="{% url 'recipe_detail' recipe.id %}" class="btn btn-success mt-auto">
+                        <i class="bi bi-eye"></i> View Recipe
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">No recipes available yet. Use the sample loader command to populate the recipe catalog.</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const searchInput = document.getElementById('recipeSearch');
+    const recipeSort = document.getElementById('recipeSort');
+    const recipeGrid = document.getElementById('recipeGrid');
+    const recipeItems = [...document.querySelectorAll('.recipe-item')];
+
+    function applyFilters() {
+        const term = (searchInput.value || '').trim().toLowerCase();
+        const sortMode = recipeSort.value;
+        const sortedItems = [...recipeItems].sort((first, second) => {
+            if (sortMode === 'name-desc') return second.dataset.name.localeCompare(first.dataset.name);
+            if (sortMode === 'time') return Number(first.dataset.time) - Number(second.dataset.time);
+            if (sortMode === 'servings') return Number(first.dataset.servings) - Number(second.dataset.servings);
+            return first.dataset.name.localeCompare(second.dataset.name);
+        });
+        sortedItems.forEach(item => recipeGrid.appendChild(item));
+
+        recipeItems.forEach(item => {
+            const name = item.dataset.name || '';
+            const matchesText = !term || name.includes(term);
+            item.style.display = matchesText ? '' : 'none';
+        });
+    }
+
+    searchInput.addEventListener('input', applyFilters);
+    recipeSort.addEventListener('change', applyFilters);
+    applyFilters();
+</script>
+{% endblock %}
